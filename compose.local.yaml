@@ -1,0 +1,60 @@
+name: cawpile
+
+services:
+  elastic:
+    container_name: !reset null
+  mongo:
+    container_name: !reset null
+  postgresql:
+    container_name: !reset null
+  temporal-setup-db:
+    container_name: !reset null
+  temporal-create-namespace:
+    container_name: !reset null
+  temporal:
+    container_name: !reset null
+  app:
+    container_name: !reset null
+    image: cawpile-nomad:local
+    build:
+      context: .
+      target: final
+      args:
+        UV_VERSION: "0.9"
+    depends_on:
+      temporal-create-namespace:
+        condition: service_completed_successfully
+  worker:
+    image: cawpile-nomad:local
+    depends_on:
+      temporal-create-namespace:
+        condition: service_completed_successfully
+    deploy:
+      replicas: 1
+  north:
+    container_name: !reset null
+    environment:
+      DOCKER_NETWORK: cawpile_default
+      DOCKER_PREFIX: cawpile-north
+  jupyterlab_image:
+    container_name: !reset null
+  proxy:
+    container_name: !reset null
+    ports: !override
+      - "127.0.0.1:80:80"
+
+volumes:
+  mongo:
+    name: !reset null
+  elastic:
+    name: !reset null
+  keycloak:
+    name: !reset null
+  postgresql:
+    name: !reset null
+  nomad_north:
+    name: !reset null
+
+networks:
+  default:
+    name: !reset null

@@ -1,0 +1,16 @@
+# Only send the files that the distro Dockerfile uses to the builder.
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!configs
+!configs/nomad.yaml
+!scripts
+!scripts/*.sh
+
+# setuptools-scm reads the checkout metadata during the dependency build.
+!.git
+!.git/**
+.git/config
+.git/hooks
+.git/logs

@@ -1,4 +1,7 @@
-.env.north
+# Local CAWPILE inputs, outputs, and secrets
+.env.*
+.local/
+*.xlsx
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
