@@ -2,6 +2,8 @@
 
 Run the commands from this repository with Docker Compose 2.24.4 or newer, the Docker Buildx plugin, and a running Docker engine. Check that `docker buildx version` works before building. On the Mac, use the Colima Docker context. The template runs NOMAD and NORTH as `linux/amd64`, so an ARM host needs x86 emulation. Port 80 on `127.0.0.1` must be available.
 
+The local worker has a two-minute startup grace period to allow Python imports under x86 emulation.
+
 Generate the two ignored environment files once, with owner-only permissions.
 
 ```sh
@@ -18,6 +20,17 @@ curl --fail http://localhost/backend/alive
 ```
 
 Open `http://localhost` and sign in with a NOMAD account. The `cawpile` Compose project uses its own containers, volumes, and network. Keep the spreadsheet, exported archives, and import reports in the parent workspace or another private location outside the distro and plugin repositories.
+
+The reading form is available through **New entry → CAWPILE Book Reading** inside a project. Search reading records at [CAWPILE](http://localhost/apps/cawpile).
+
+After updating the plugin commit in `pyproject.toml` and regenerating `uv.lock`, rebuild and recreate the app and worker. Reload Nginx so it resolves the recreated app container.
+
+```sh
+docker compose -f docker-compose.yaml -f compose.local.yaml build app
+docker compose -f docker-compose.yaml -f compose.local.yaml up -d --wait --no-build app worker
+docker compose -f docker-compose.yaml -f compose.local.yaml exec -T proxy nginx -s reload
+curl --fail http://localhost/backend/alive
+```
 
 Stop the instance and keep the local data.
 

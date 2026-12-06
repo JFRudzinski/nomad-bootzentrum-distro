@@ -3709,7 +3709,7 @@ requires-dist = [
     { name = "nomad-lab", extras = ["dev", "infrastructure"], marker = "extra == 'dev'", specifier = "==2.0.1" },
     { name = "nomad-lab", extras = ["infrastructure"], specifier = "==2.0.1" },
     { name = "nomad-north-jupyter", marker = "extra == 'plugins'", specifier = ">=0.2.6" },
-    { name = "nomad-plugin-cawpile", marker = "extra == 'plugins'", git = "https://github.com/JFRudzinski/nomad-plugin-cawpile.git?rev=8d31b8b60c7c1242f931a50631642a69521a095f" },
+    { name = "nomad-plugin-cawpile", marker = "extra == 'plugins'", git = "https://github.com/JFRudzinski/nomad-plugin-cawpile.git?rev=c170c834f617455d6d02ad5cca4a09d665e20709" },
 ]
 provides-extras = ["plugins", "jupyter", "gpu-action", "cpu-action", "dev"]
 
@@ -3853,7 +3853,7 @@ wheels = [
 [[package]]
 name = "nomad-plugin-cawpile"
 version = "0.1.0"
-source = { git = "https://github.com/JFRudzinski/nomad-plugin-cawpile.git?rev=8d31b8b60c7c1242f931a50631642a69521a095f#8d31b8b60c7c1242f931a50631642a69521a095f" }
+source = { git = "https://github.com/JFRudzinski/nomad-plugin-cawpile.git?rev=c170c834f617455d6d02ad5cca4a09d665e20709#c170c834f617455d6d02ad5cca4a09d665e20709" }
 dependencies = [
     { name = "nomad-lab" },
 ]

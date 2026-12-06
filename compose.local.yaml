@@ -26,6 +26,8 @@ services:
         condition: service_completed_successfully
   worker:
     image: cawpile-nomad:local
+    healthcheck:
+      start_period: 120s
     depends_on:
       temporal-create-namespace:
         condition: service_completed_successfully
