@@ -9,6 +9,10 @@ oasis:
 
 plugins:
   entry_points:
+    exclude:
+      - apps/2_theory/1_calculations
+      - apps/3_experiment/1_eln
+      - nomad_porous_materials.normalizers:porositynormalizer
     options:
       nomad_north_jupyter.north_tools:jupyter:
         north_tool:

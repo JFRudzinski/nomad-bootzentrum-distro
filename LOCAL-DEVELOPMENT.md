@@ -23,6 +23,10 @@ Open `http://localhost` and sign in with a NOMAD account. The `cawpile` Compose 
 
 The reading form is available through **New entry → CAWPILE Book Reading** inside a project. Search reading records at [CAWPILE](http://localhost/apps/cawpile).
 
+The app list contains Entries and CAWPILE. The built-in ELN and Calculations app
+entry points are excluded in `configs/nomad.yaml`. The CAWPILE schema remains
+available through **Create from schema**.
+
 After updating the plugin commit in `pyproject.toml` and regenerating `uv.lock`, rebuild and recreate the app and worker. Reload Nginx so it resolves the recreated app container.
 
 ```sh
