@@ -1,4 +1,4 @@
-"""Apply CAWPILE Terms ordering to the pinned NOMAD GUI 2.0.1 bundle.
+"""Apply CAWPILE calendar histogram and Terms ordering to NOMAD GUI 2.0.1.
 
 Upstream WidgetTerms has no ordering setting. This compatibility patch calls the
 plugin's helper when requesting buckets and rendering options. The release and
@@ -48,6 +48,10 @@ REPLACEMENTS = (
         "[d,H,oe,F,N,U,I,R,i,se,A,ue,j,ce,le,P,y,M,g,O,D,z]",
         "[d,H,oe,F,N,U,I,R,i,se,A,ue,j,ce,le,P,y,M,g,O,D,z,cawpileQuantity]",
     ),
+    (
+        "actions:(0,Z.jsx)($n,{tooltip:mx,label:`autorange`,value:o,onChange:e=>u(t=>({...t,autorange:e}))}),children:(0,Z.jsx)(Gh,{x:r,y:i,visible:!0,nBins:a,anchored:!0,autorange:o,showInput:s,showHeader:!1,showStatistics:!0,aggId:e})",
+        "actions:r?.search_quantity===cawpileReportingMonth?null:(0,Z.jsx)($n,{tooltip:mx,label:`autorange`,value:o,onChange:e=>u(t=>({...t,autorange:e}))}),children:r?.search_quantity===cawpileReportingMonth?(0,Z.jsx)(CawpileMonthlyHistogram,{id:e}):(0,Z.jsx)(Gh,{x:r,y:i,visible:!0,nBins:a,anchored:!0,autorange:o,showInput:s,showHeader:!1,showStatistics:!0,aggId:e})",
+    ),
 )
 
 
@@ -66,11 +70,20 @@ def patch_bundle(bundle: Path, helper: Path) -> None:
     helper_name = (
         f"cawpile-terms-ordering-{hashlib.sha256(helper_bytes).hexdigest()[:12]}.js"
     )
+    monthly_bytes = helper.with_name("monthly-histogram.mjs").read_bytes()
+    monthly_name = (
+        f"cawpile-monthly-histogram-{hashlib.sha256(monthly_bytes).hexdigest()[:12]}.js"
+    )
     source = (
         "import {termsRequest as cawpileTermsRequest,termEntries as cawpileTermEntries,termBuckets as cawpileTermBuckets}"
-        f'from "./{helper_name}";\n' + source
+        f'from "./{helper_name}";\n'
+        "import {createMonthlyHistogram,reportingMonth as cawpileReportingMonth}"
+        f'from "./{monthly_name}";\n'
+        + source
+        + "\nvar CawpileMonthlyHistogram=createMonthlyHistogram(Y,om,je);\n"
     )
     (bundle.parent / helper_name).write_bytes(helper_bytes)
+    (bundle.parent / monthly_name).write_bytes(monthly_bytes)
     bundle.write_text(source)
 
 
@@ -99,7 +112,7 @@ def main() -> None:
         str(files("nomad_plugin_cawpile").joinpath("gui/terms-ordering.mjs"))
     )
     patch_bundle(bundle, helper)
-    print("Applied CAWPILE Terms ordering to NOMAD GUI 2.0.1.")
+    print("Applied CAWPILE calendar histogram and Terms ordering to NOMAD GUI 2.0.1.")
 
 
 if __name__ == "__main__":

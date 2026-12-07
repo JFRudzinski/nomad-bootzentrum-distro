@@ -30,6 +30,14 @@ available through **Create from schema**.
 The image build applies `scripts/patch_nomad_gui.py` to NOMAD GUI 2.0.1. This
 uses the plugin's small JavaScript helper to order reading months newest first
 and whole-star ratings highest first, in widgets and sidebar filters. The patch
+also mounts the plugin's calendar-month histogram for the reporting-month field.
+It uses the existing monthly count aggregation and NOMAD's search context,
+including viewer permissions, other filters, and bar-click month selection. Its
+initial view spans 12 calendar months ending at the latest matching record.
+Moving the view does not change the search query. Calendar bins include months
+with zero readings. The categorical month index avoids equal-duration timestamp
+bins that could split a calendar month. No schema or record changes are needed.
+The patch
 checks the release bundle's SHA-256 and exact component fragments. When upgrading
 NOMAD GUI, review and update this patch against the new Terms component before
 building. Other Terms fields retain the upstream behavior. No entry reprocessing
