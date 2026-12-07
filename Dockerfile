@@ -89,6 +89,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY scripts ./scripts
 
+# NOMAD GUI 2.0.1 has no Terms sorting setting. Apply the version-checked
+# compatibility helper packaged by the CAWPILE plugin.
+RUN python scripts/patch_nomad_gui.py
+
 FROM builder AS docs
 
 WORKDIR /app

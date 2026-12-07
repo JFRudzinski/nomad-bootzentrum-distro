@@ -27,6 +27,14 @@ The app list contains Entries and CAWPILE. The built-in ELN and Calculations app
 entry points are excluded in `configs/nomad.yaml`. The CAWPILE schema remains
 available through **Create from schema**.
 
+The image build applies `scripts/patch_nomad_gui.py` to NOMAD GUI 2.0.1. This
+uses the plugin's small JavaScript helper to order reading months newest first
+and whole-star ratings highest first, in widgets and sidebar filters. The patch
+checks the release bundle's SHA-256 and exact component fragments. When upgrading
+NOMAD GUI, review and update this patch against the new Terms component before
+building. Other Terms fields retain the upstream behavior. No entry reprocessing
+is needed for ordering changes.
+
 After updating the plugin commit in `pyproject.toml` and regenerating `uv.lock`, rebuild and recreate the app and worker. Reload Nginx so it resolves the recreated app container.
 
 ```sh
