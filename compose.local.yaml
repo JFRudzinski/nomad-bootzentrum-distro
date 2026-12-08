@@ -33,6 +33,13 @@ services:
         condition: service_completed_successfully
     deploy:
       replicas: 1
+  cpu_worker:
+    image: cawpile-nomad:local
+    healthcheck:
+      start_period: 120s
+    depends_on:
+      temporal-create-namespace:
+        condition: service_completed_successfully
   north:
     container_name: !reset null
     environment:

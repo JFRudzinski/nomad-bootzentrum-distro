@@ -27,6 +27,10 @@ logstash:
 
 temporal:
   enabled: true
+  cpu_worker:
+    # One lookup executor preserves Open Library's process-wide request limit.
+    pool_size: 1
+    max_concurrent_activities: 1
 
 mongo:
   db_name: nomad_oasis_v1

@@ -15,7 +15,7 @@ Build the image and start the instance.
 ```sh
 docker compose -f docker-compose.yaml -f compose.local.yaml config --quiet
 docker compose -f docker-compose.yaml -f compose.local.yaml build app
-docker compose -f docker-compose.yaml -f compose.local.yaml up -d --wait proxy
+docker compose -f docker-compose.yaml -f compose.local.yaml up -d --wait proxy cpu_worker
 curl --fail http://localhost/backend/alive
 ```
 
@@ -26,6 +26,18 @@ The reading form is available through **New entry → CAWPILE Book Reading** ins
 The app list contains Entries and CAWPILE. The built-in ELN and Calculations app
 entry points are excluded in `configs/nomad.yaml`. The CAWPILE schema remains
 available through **Create from schema**.
+
+New reading forms include **Find book metadata**. Its native buttons launch the
+reusable **Find book metadata** NOMAD action, collect candidates and editions,
+and show checked-field proposals before applying changes. Ordinary saves and
+reprocessing use stored data and do not query Open Library. Existing readings can
+add the optional metadata-lookup subsection when needed. See the
+[plugin workflow](https://github.com/JFRudzinski/nomad-plugin-cawpile#use-the-reading-form).
+
+The dedicated `cpu_worker` uses the same local image. Keep one replica with
+`temporal.cpu_worker.pool_size: 1` and `max_concurrent_activities: 1` so its shared
+cache and one-request-per-second catalogue limit cover all lookups. Multiworker
+scaling requires coordinated rate limiting before increasing these values.
 
 The image build applies `scripts/patch_nomad_gui.py` to NOMAD GUI 2.0.1. This
 uses the plugin's small JavaScript helper to order reading months newest first
@@ -43,11 +55,11 @@ NOMAD GUI, review and update this patch against the new Terms component before
 building. Other Terms fields retain the upstream behavior. No entry reprocessing
 is needed for ordering changes.
 
-After updating the plugin commit in `pyproject.toml` and regenerating `uv.lock`, rebuild and recreate the app and worker. Reload Nginx so it resolves the recreated app container.
+After updating the plugin commit in `pyproject.toml` and regenerating `uv.lock`, rebuild and recreate the app and both workers. Reload Nginx so it resolves the recreated app container.
 
 ```sh
 docker compose -f docker-compose.yaml -f compose.local.yaml build app
-docker compose -f docker-compose.yaml -f compose.local.yaml up -d --wait --no-build app worker
+docker compose -f docker-compose.yaml -f compose.local.yaml up -d --wait --no-build app worker cpu_worker
 docker compose -f docker-compose.yaml -f compose.local.yaml exec -T proxy nginx -s reload
 curl --fail http://localhost/backend/alive
 ```
