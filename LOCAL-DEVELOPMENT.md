@@ -27,7 +27,8 @@ The app list contains Entries and CAWPILE. The built-in ELN and Calculations app
 entry points are excluded in `configs/nomad.yaml`. The CAWPILE schema remains
 available through **Create from schema**.
 
-New reading forms include **Find book metadata**. Its native buttons launch the
+New reading forms include **Find book metadata**. Its native buttons save pending
+edits through NOMAD's edit endpoint, preserving unopened subsections, and launch the
 reusable **Find book metadata** NOMAD action, collect candidates and editions,
 and show checked-field proposals before applying changes. Ordinary saves and
 reprocessing use stored data and do not query Open Library. Existing readings can

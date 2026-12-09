@@ -89,7 +89,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY scripts ./scripts
 
-# Apply the version-checked calendar histogram and Terms sorting helpers
+# Apply the version-checked dashboard and metadata action helpers
 # packaged by the CAWPILE plugin for NOMAD GUI 2.0.1.
 RUN python scripts/patch_nomad_gui.py
 

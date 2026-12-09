@@ -1,9 +1,10 @@
-"""Apply CAWPILE calendar histogram and Terms ordering to NOMAD GUI 2.0.1.
+"""Apply CAWPILE dashboard and metadata action fixes to NOMAD GUI 2.0.1.
 
 Upstream WidgetTerms has no ordering setting. This compatibility patch calls the
 plugin's helper when requesting buckets and rendering options. The release and
 bundle checksum are checked so an upgrade requires reviewing the source patch.
-No reading data or schema values are changed.
+The entry bundle also routes CAWPILE action saves through the native edit endpoint
+to preserve unopened subsections. No stored records are migrated.
 """
 
 import argparse
@@ -15,6 +16,8 @@ from pathlib import Path
 GUI_VERSION = "2.0.1"
 BUNDLE_NAME = "SearchPage-B-tz_9sb.js"
 BUNDLE_SHA256 = "97cbf4bd217feffe7da753de029ad6c57c84cf6fc9523e73c712ea8b3a66902b"
+METADATA_BUNDLE_NAME = "EntryViewMenu-DaVHMk_1.js"
+METADATA_BUNDLE_SHA256 = "4860981bdff3419aa2505918a1910d498d7402a8a40c5d96ea88a4212566f13d"
 
 # These fragments correspond to InputTerms.jsx in the pinned release. Changing
 # the request alone is insufficient because JS enumerates integer star keys in
@@ -87,6 +90,36 @@ def patch_bundle(bundle: Path, helper: Path) -> None:
     bundle.write_text(source)
 
 
+def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
+    original = bundle.read_bytes()
+    if hashlib.sha256(original).hexdigest() != METADATA_BUNDLE_SHA256:
+        raise RuntimeError("Unexpected NOMAD GUI entry bundle. Review the action patch.")
+    source = original.decode()
+    before = (
+        "try{let n=r.getValue(``);if(!n||typeof n!=`object`||Array.isArray(n))"
+        "throw Error(`archive snapshot is not an object`);let i=ze(n);"
+        "delete i.metadata,delete i.results,delete i.processing_logs,"
+        "delete i.m_ref_archives,await e.put(c,i),r.clearChangeStack()"
+    )
+    after = (
+        "try{if(!await cawpileSaveMetadataAction(e,r,ze)){"
+        "let n=r.getValue(``);if(!n||typeof n!=`object`||Array.isArray(n))"
+        "throw Error(`archive snapshot is not an object`);let i=ze(n);"
+        "delete i.metadata,delete i.results,delete i.processing_logs,"
+        "delete i.m_ref_archives;await e.put(c,i)}r.clearChangeStack()"
+    )
+    if source.count(before) != 1:
+        raise RuntimeError("Expected exactly one native action saver fragment.")
+    helper_bytes = helper.read_bytes()
+    helper_name = f"cawpile-metadata-save-{hashlib.sha256(helper_bytes).hexdigest()[:12]}.js"
+    source = (
+        "import {saveMetadataAction as cawpileSaveMetadataAction}"
+        f'from "./{helper_name}";\n' + source.replace(before, after)
+    )
+    (bundle.parent / helper_name).write_bytes(helper_bytes)
+    bundle.write_text(source)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -99,6 +132,7 @@ def main() -> None:
         type=Path,
         help="Override the packaged helper for local verification.",
     )
+    parser.add_argument("--metadata-bundle", type=Path)
     args = parser.parse_args()
     bundle = args.bundle
     if bundle is None:
@@ -112,7 +146,11 @@ def main() -> None:
         str(files("nomad_plugin_cawpile").joinpath("gui/terms-ordering.mjs"))
     )
     patch_bundle(bundle, helper)
-    print("Applied CAWPILE calendar histogram and Terms ordering to NOMAD GUI 2.0.1.")
+    patch_metadata_bundle(
+        args.metadata_bundle or bundle.with_name(METADATA_BUNDLE_NAME),
+        helper.with_name("metadata-action-save.mjs"),
+    )
+    print("Applied CAWPILE dashboard and metadata action fixes to NOMAD GUI 2.0.1.")
 
 
 if __name__ == "__main__":
