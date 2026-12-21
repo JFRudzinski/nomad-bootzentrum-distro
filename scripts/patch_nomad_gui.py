@@ -99,23 +99,30 @@ def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
         "try{let n=r.getValue(``);if(!n||typeof n!=`object`||Array.isArray(n))"
         "throw Error(`archive snapshot is not an object`);let i=ze(n);"
         "delete i.metadata,delete i.results,delete i.processing_logs,"
-        "delete i.m_ref_archives,await e.put(c,i),r.clearChangeStack()"
+        "delete i.m_ref_archives,await e.put(c,i),r.clearChangeStack(),await t.refetchQueries"
     )
     after = (
         "try{if(!await cawpileSaveMetadataAction(e,r,ze)){"
         "let n=r.getValue(``);if(!n||typeof n!=`object`||Array.isArray(n))"
         "throw Error(`archive snapshot is not an object`);let i=ze(n);"
         "delete i.metadata,delete i.results,delete i.processing_logs,"
-        "delete i.m_ref_archives;await e.put(c,i)}r.clearChangeStack()"
+        "delete i.m_ref_archives;await e.put(c,i);r.clearChangeStack()}await t.refetchQueries"
     )
     if source.count(before) != 1:
         raise RuntimeError("Expected exactly one native action saver fragment.")
     helper_bytes = helper.read_bytes()
     helper_name = f"cawpile-metadata-save-{hashlib.sha256(helper_bytes).hexdigest()[:12]}.js"
     source = (
-        "import {saveMetadataAction as cawpileSaveMetadataAction}"
+        "import {saveMetadataAction as cawpileSaveMetadataAction,candidateLabel as cawpileCandidateLabel}"
         f'from "./{helper_name}";\n' + source.replace(before, after)
     )
+    # GUI 2.0.1 does not reliably resolve label_quantity for this list. Scope
+    # display labels to CAWPILE's candidates; archive paths remain zero-based.
+    label_before = "label:Ze(e,S)||`${C*10+a}`"
+    label_after = "label:g===`data/metadata_lookup/candidates`?cawpileCandidateLabel(e,C*10+a):Ze(e,S)||`${C*10+a}`"
+    if source.count(label_before) != 1:
+        raise RuntimeError("Expected exactly one repeated-section label fragment.")
+    source = source.replace(label_before, label_after)
     (bundle.parent / helper_name).write_bytes(helper_bytes)
     bundle.write_text(source)
 
