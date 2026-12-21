@@ -103,14 +103,18 @@ def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
         "try{let n=r.getValue(``);if(!n||typeof n!=`object`||Array.isArray(n))"
         "throw Error(`archive snapshot is not an object`);let i=ze(n);"
         "delete i.metadata,delete i.results,delete i.processing_logs,"
-        "delete i.m_ref_archives,await e.put(c,i),r.clearChangeStack(),await t.refetchQueries"
+        "delete i.m_ref_archives,await e.put(c,i),r.clearChangeStack(),await t.refetchQueries({queryKey:an.archive.entry(r.entry.entry_id)})"
     )
     after = (
-        "try{if(!await cawpileSaveMetadataAction(e,r,ze)){"
+        "try{let cawpileOutcome=await cawpileSaveMetadataAction(e,r,ze);if(!cawpileOutcome){"
         "let n=r.getValue(``);if(!n||typeof n!=`object`||Array.isArray(n))"
         "throw Error(`archive snapshot is not an object`);let i=ze(n);"
         "delete i.metadata,delete i.results,delete i.processing_logs,"
-        "delete i.m_ref_archives;await e.put(c,i);r.clearChangeStack()}await t.refetchQueries"
+        "delete i.m_ref_archives;await e.put(c,i);r.clearChangeStack()}await t.refetchQueries({queryKey:an.archive.entry(r.entry.entry_id)});"
+        "if(cawpileOutcome?.navigation){let cawpileBase=cawpileRoute.appPath?"
+        "`/apps/${cawpileRoute.appPath}/${r.entry.entry_id}/archive`:"
+        "`/projects/${a}/entries/${r.entry.entry_id}/archive`;"
+        "cawpileNavigate({to:`${cawpileBase}/${cawpileOutcome.navigation}`})}"
     )
     if source.count(before) != 1:
         raise RuntimeError("Expected exactly one native action saver fragment.")
@@ -119,16 +123,39 @@ def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
         f"cawpile-metadata-save-{hashlib.sha256(helper_bytes).hexdigest()[:12]}.js"
     )
     source = (
-        "import {saveMetadataAction as cawpileSaveMetadataAction,candidateLabel as cawpileCandidateLabel}"
+        "import {saveMetadataAction as cawpileSaveMetadataAction,searchTitleDefault as cawpileSearchTitleDefault}"
         f'from "./{helper_name}";\n' + source.replace(before, after)
     )
-    # GUI 2.0.1 does not reliably resolve label_quantity for this list. Scope
-    # display labels to CAWPILE's candidates; archive paths remain zero-based.
-    label_before = "label:Ze(e,S)||`${C*10+a}`"
-    label_after = "label:g===`data/metadata_lookup/candidates`?cawpileCandidateLabel(e,C*10+a):Ze(e,S)||`${C*10+a}`"
-    if source.count(label_before) != 1:
-        raise RuntimeError("Expected exactly one repeated-section label fragment.")
-    source = source.replace(label_before, label_after)
+    # Candidate labels now use native metainfo name/label_quantity. Navigation
+    # needs the GUI router so it preserves pending edits and the app/project route.
+    hook_before = "function bs(){let e=(0,Y.useContext)(Me)"
+    hook_after = "function bs(){let cawpileNavigate=Oe(),cawpileRoute=De({strict:!1});let e=(0,Y.useContext)(Me)"
+    dependencies_before = "},[e,r,n,t,i])}var xs=48"
+    dependencies_after = "},[e,r,n,t,i,cawpileNavigate,cawpileRoute.appPath])}var xs=48"
+    for old, new in (
+        (hook_before, hook_after),
+        (dependencies_before, dependencies_after),
+    ):
+        if source.count(old) != 1:
+            raise RuntimeError(
+                "Expected exactly one native action navigation fragment."
+            )
+        source = source.replace(old, new)
+    # A metainfo normalizer supplies the saved book title. This small default
+    # also covers a book title typed in the editor and not yet saved.
+    for old, new in (
+        (
+            "function ws({layout:e,containerActions:t}){let{type:n,property:r",
+            "function ws({layout:e,containerActions:t}){let cawpileArchive=Kt();let{type:n,property:r",
+        ),
+        (
+            "value:h,loading:g}=en(d),_=(0,Y.useCallback)",
+            "value:cawpileStoredValue,loading:g}=en(d),h=cawpileSearchTitleDefault(cawpileStoredValue,cawpileArchive,d),_=(0,Y.useCallback)",
+        ),
+    ):
+        if source.count(old) != 1:
+            raise RuntimeError("Expected exactly one title default fragment.")
+        source = source.replace(old, new)
     (bundle.parent / helper_name).write_bytes(helper_bytes)
     bundle.write_text(source)
 
