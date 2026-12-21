@@ -17,7 +17,9 @@ GUI_VERSION = "2.0.1"
 BUNDLE_NAME = "SearchPage-B-tz_9sb.js"
 BUNDLE_SHA256 = "97cbf4bd217feffe7da753de029ad6c57c84cf6fc9523e73c712ea8b3a66902b"
 METADATA_BUNDLE_NAME = "EntryViewMenu-DaVHMk_1.js"
-METADATA_BUNDLE_SHA256 = "4860981bdff3419aa2505918a1910d498d7402a8a40c5d96ea88a4212566f13d"
+METADATA_BUNDLE_SHA256 = (
+    "4860981bdff3419aa2505918a1910d498d7402a8a40c5d96ea88a4212566f13d"
+)
 
 # These fragments correspond to InputTerms.jsx in the pinned release. Changing
 # the request alone is insufficient because JS enumerates integer star keys in
@@ -93,7 +95,9 @@ def patch_bundle(bundle: Path, helper: Path) -> None:
 def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
     original = bundle.read_bytes()
     if hashlib.sha256(original).hexdigest() != METADATA_BUNDLE_SHA256:
-        raise RuntimeError("Unexpected NOMAD GUI entry bundle. Review the action patch.")
+        raise RuntimeError(
+            "Unexpected NOMAD GUI entry bundle. Review the action patch."
+        )
     source = original.decode()
     before = (
         "try{let n=r.getValue(``);if(!n||typeof n!=`object`||Array.isArray(n))"
@@ -111,7 +115,9 @@ def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
     if source.count(before) != 1:
         raise RuntimeError("Expected exactly one native action saver fragment.")
     helper_bytes = helper.read_bytes()
-    helper_name = f"cawpile-metadata-save-{hashlib.sha256(helper_bytes).hexdigest()[:12]}.js"
+    helper_name = (
+        f"cawpile-metadata-save-{hashlib.sha256(helper_bytes).hexdigest()[:12]}.js"
+    )
     source = (
         "import {saveMetadataAction as cawpileSaveMetadataAction,candidateLabel as cawpileCandidateLabel}"
         f'from "./{helper_name}";\n' + source.replace(before, after)
