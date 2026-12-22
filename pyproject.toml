@@ -32,7 +32,7 @@ repository = "https://github.com/JFRudzinski/nomad-bootzentrum-distro"
 plugins = [
   "nomad-north-jupyter>=0.2.6",
   "nomad-gui==2.0.1",
-  "nomad-plugin-cawpile @ git+https://github.com/JFRudzinski/nomad-plugin-cawpile.git@2d991e2bee07f6773b251e2aec230fdfa52c7d7e",
+  "nomad-plugin-cawpile @ git+https://github.com/JFRudzinski/nomad-plugin-cawpile.git@5c1c742ecde08d43ca5699d57c558119dc4863e1",
 ]
 jupyter = ["jupyter-events"]
 gpu-action = []
