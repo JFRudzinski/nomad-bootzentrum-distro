@@ -9,6 +9,7 @@ to preserve unopened subsections. No stored records are migrated.
 
 import argparse
 import hashlib
+import re
 from importlib.metadata import distribution
 from importlib.resources import files
 from pathlib import Path
@@ -160,6 +161,44 @@ def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
     bundle.write_text(source)
 
 
+def version_gui_imports(root: Path, seeds: tuple[str, ...]) -> dict[str, str]:
+    """Version patched chunks and their importers, including the HTML entry point.
+
+    Patching bytes under upstream's hashed filename leaves a fresh page using
+    stale cached action code. Walk reverse imports and use one revision for the
+    whole affected graph, which also handles cyclic imports. Keep old paths for
+    already-open clients; new HTML loads the complete updated graph.
+    """
+    assets = {p.name: (p, p.read_text()) for p in (root / "assets").glob("*.js")}
+    revision = hashlib.sha256(
+        "".join(assets[name][1] for name in sorted(seeds)).encode()
+    ).hexdigest()[:12]
+    affected = set(seeds)
+    while True:
+        parents = {
+            name
+            for name, (_, text) in assets.items()
+            if any(child in text for child in affected)
+        }
+        if parents <= affected:
+            break
+        affected.update(parents)
+    mapping = {name: f"{Path(name).stem}-cawpile-{revision}.js" for name in affected}
+    pattern = re.compile(
+        "|".join(re.escape(name) for name in sorted(mapping, key=len, reverse=True))
+    )
+
+    def rewrite(text):
+        return pattern.sub(lambda match: mapping[match[0]], text)
+
+    for name in affected:
+        path, text = assets[name]
+        path.with_name(mapping[name]).write_text(rewrite(text))
+    for html in root.rglob("*.html"):
+        html.write_text(rewrite(html.read_text()))
+    return mapping
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -190,6 +229,8 @@ def main() -> None:
         args.metadata_bundle or bundle.with_name(METADATA_BUNDLE_NAME),
         helper.with_name("metadata-action-save.mjs"),
     )
+    if args.bundle is None:
+        version_gui_imports(bundle.parent.parent, (BUNDLE_NAME, METADATA_BUNDLE_NAME))
     print("Applied CAWPILE dashboard and metadata action fixes to NOMAD GUI 2.0.1.")
 
 

@@ -668,3 +668,9 @@ for updates before removing a workaround or changing MongoDB major versions.
 You can read how to make your package public in the GitHub docs [here](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
 or how to configure a PAT (if you want to keep the distribution private) in the GitHub
 docs [here](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-with-a-personal-access-token-classic).
+
+The local CAWPILE GUI compatibility patch verifies upstream bundle checksums and
+versions the patched JavaScript chunks, their importers, and the HTML entry point.
+A page reload therefore fetches the updated action handler after a deployment.
+Already-open forms should be reloaded before testing updated schema actions.
+Run `python3 -B tests/test_gui_asset_versioning.py` for the standalone cache tests.
