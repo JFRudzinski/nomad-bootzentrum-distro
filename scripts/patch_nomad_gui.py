@@ -21,6 +21,10 @@ METADATA_BUNDLE_NAME = "EntryViewMenu-DaVHMk_1.js"
 METADATA_BUNDLE_SHA256 = (
     "4860981bdff3419aa2505918a1910d498d7402a8a40c5d96ea88a4212566f13d"
 )
+CREATE_ENTRY_BUNDLE = "ErrorBoundary-Di1X17Wf.js"
+CREATE_ENTRY_SHA256 = "ae29ed28670b02433299dbfa000844351b35ce4f6755b14ef12eb6ef3d5df44f"
+ARCHIVE_EDIT_BUNDLE = "mutations-CFcEHWa4.js"
+ARCHIVE_EDIT_SHA256 = "a5459e59f67cf6d1c38727f4376681e42f82be21a22b09cc79b98f499a5f9382"
 
 # These fragments correspond to InputTerms.jsx in the pinned release. Changing
 # the request alone is insufficient because JS enumerates integer star keys in
@@ -93,7 +97,7 @@ def patch_bundle(bundle: Path, helper: Path) -> None:
     bundle.write_text(source)
 
 
-def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
+def patch_metadata_bundle(bundle: Path, helper: Path) -> str:
     original = bundle.read_bytes()
     if hashlib.sha256(original).hexdigest() != METADATA_BUNDLE_SHA256:
         raise RuntimeError(
@@ -119,13 +123,20 @@ def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
     )
     if source.count(before) != 1:
         raise RuntimeError("Expected exactly one native action saver fragment.")
-    helper_bytes = helper.read_bytes()
+    reading_bytes = helper.with_name("reading-controls.mjs").read_bytes()
+    reading_name = (
+        f"cawpile-reading-controls-{hashlib.sha256(reading_bytes).hexdigest()[:12]}.js"
+    )
+    helper_bytes = helper.read_text().replace("./reading-controls.mjs", f"./{reading_name}").encode()
     helper_name = (
         f"cawpile-metadata-save-{hashlib.sha256(helper_bytes).hexdigest()[:12]}.js"
     )
     source = (
         "import {saveMetadataAction as cawpileSaveMetadataAction,searchTitleDefault as cawpileSearchTitleDefault}"
-        f'from "./{helper_name}";\n' + source.replace(before, after)
+        f'from "./{helper_name}";\n'
+        "import {createReadingCalendar,readingCalendarField,readingSchema}"
+        f'from "./{reading_name}";\n'
+        + source.replace(before, after)
     )
     # Candidate labels now use native metainfo name/label_quantity. Navigation
     # needs the GUI router so it preserves pending edits and the app/project route.
@@ -153,12 +164,45 @@ def patch_metadata_bundle(bundle: Path, helper: Path) -> None:
             "value:h,loading:g}=en(d),_=(0,Y.useCallback)",
             "value:cawpileStoredValue,loading:g}=en(d),h=cawpileSearchTitleDefault(cawpileStoredValue,cawpileArchive,d),_=(0,Y.useCallback)",
         ),
+        (
+            "if(g)return(0,X.jsx)(A,{variant:`rounded`,component:`div`,width:`100%`,height:xs});let x;",
+            "if(g)return(0,X.jsx)(A,{variant:`rounded`,component:`div`,width:`100%`,height:xs});"
+            "if(v&&readingCalendarField(d)&&ze({m_def:cawpileArchive.getValue(`data`)?.m_def})?.m_def===readingSchema)"
+            "return(0,X.jsx)(CawpileReadingCalendar,{path:d,value:h,archive:cawpileArchive,onChange:_});let x;",
+        ),
     ):
         if source.count(old) != 1:
             raise RuntimeError("Expected exactly one title default fragment.")
         source = source.replace(old, new)
     (bundle.parent / helper_name).write_bytes(helper_bytes)
-    bundle.write_text(source)
+    (bundle.parent / reading_name).write_bytes(reading_bytes)
+    bundle.write_text(source + "\nvar CawpileReadingCalendar=createReadingCalendar(Y);\n")
+    return reading_name
+
+
+def patch_reading_entry_flow(assets: Path, reading_name: str) -> None:
+    for name, checksum, symbol, before, after in (
+        (
+            CREATE_ENTRY_BUNDLE,
+            CREATE_ENTRY_SHA256,
+            "initializeReadingMonth",
+            "let c={data:{...o||{},m_def:i,...a?{m_def_id:a}:{}}},l=`${r}.archive.json`",
+            "let c={data:initializeReadingMonth({...o||{},m_def:i,...a?{m_def_id:a}:{}})},l=`${r}.archive.json`",
+        ),
+        (
+            ARCHIVE_EDIT_BUNDLE,
+            ARCHIVE_EDIT_SHA256,
+            "localReadingMonth",
+            "a.post(`entries/${r}/edit`,{changes:e})",
+            "a.post(`entries/${r}/edit`,{changes:e,client_reading_month:localReadingMonth()})",
+        ),
+    ):
+        bundle = assets / name
+        original = bundle.read_bytes()
+        source = original.decode()
+        if hashlib.sha256(original).hexdigest() != checksum or source.count(before) != 1:
+            raise RuntimeError(f"Review the Reading entry patch for {name}.")
+        bundle.write_text(f'import {{{symbol}}} from "./{reading_name}";\n' + source.replace(before, after))
 
 
 def version_gui_imports(root: Path, seeds: tuple[str, ...]) -> dict[str, str]:
@@ -225,12 +269,16 @@ def main() -> None:
         str(files("nomad_plugin_cawpile").joinpath("gui/terms-ordering.mjs"))
     )
     patch_bundle(bundle, helper)
-    patch_metadata_bundle(
+    reading_name = patch_metadata_bundle(
         args.metadata_bundle or bundle.with_name(METADATA_BUNDLE_NAME),
         helper.with_name("metadata-action-save.mjs"),
     )
     if args.bundle is None:
-        version_gui_imports(bundle.parent.parent, (BUNDLE_NAME, METADATA_BUNDLE_NAME))
+        patch_reading_entry_flow(bundle.parent, reading_name)
+        version_gui_imports(
+            bundle.parent.parent,
+            (BUNDLE_NAME, METADATA_BUNDLE_NAME, CREATE_ENTRY_BUNDLE, ARCHIVE_EDIT_BUNDLE),
+        )
     print("Applied CAWPILE dashboard and metadata action fixes to NOMAD GUI 2.0.1.")
 
 
