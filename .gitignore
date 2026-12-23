@@ -1,6 +1,7 @@
 # Local CAWPILE inputs, outputs, and secrets
 .env.*
 .local/
+/.volumes/fs/.cawpile-edit-locks/
 *.xlsx
 
 # Byte-compiled / optimized / DLL files
