@@ -113,6 +113,13 @@ location /backend/ {
     proxy_pass http://nomad-app-backend;
 }
 
+# Send archive edits through the CAWPILE adapter so ordinary saves and
+# catalogue confirmations share the same lock and ownership tracking.
+location ~ ^/backend/api/v1/entries/[a-zA-Z0-9_-]+/edit/?$ {
+    rewrite ^/backend/api/v1/(entries/[a-zA-Z0-9_-]+/edit)/?$ /backend/cawpile/$1 break;
+    proxy_pass http://nomad-app-backend;
+}
+
 location = /backend/north {
     return 302 /backend/north/$is_args$args;
 }
